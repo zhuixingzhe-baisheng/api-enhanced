@@ -74,11 +74,11 @@ module.exports = async (query, request) => {
     { time: ts, action: '_plv', data: buildPlv(ctx, song, source) },
   ])
   const pldBody = buildRecords([
-    { time: ts, action: '_pld', data: buildPld(ctx, song, source, played) },
+    { time: ts + played, action: '_pld', data: buildPld(ctx, song, source, played) },
   ])
 
   try {
-    // 1) 上传 PLV
+    // 1) 上传 PLV（开始播放）
     const plv = await doUpload(ctx, metaJson, plvBody, cookieStr, 'PLV')
     if (!plv.success) {
       const rateMsg =
@@ -95,7 +95,13 @@ module.exports = async (query, request) => {
       }
     }
 
-    // 2) 上传 PLD
+    // 模拟实际播放延迟后再上传 PLD
+    const delayMs = Math.min(played * 1000, 5000)
+    if (delayMs > 0) {
+      await new Promise((resolve) => setTimeout(resolve, delayMs))
+    }
+
+    // 2) 上传 PLD（播放完成）
     const pld = await doUpload(ctx, metaJson, pldBody, cookieStr, 'PLD')
     if (!pld.success) {
       return {
